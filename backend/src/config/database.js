@@ -18,6 +18,14 @@ const connectDB = async () => {
     const connectOptions = { serverSelectionTimeoutMS: 3000 };
 
     if (shouldUseMemory) {
+      // Production must have MONGO_URI set
+      if (isProduction()) {
+        console.error('❌ PRODUCTION REQUIRES MONGO_URI');
+        console.error('Set MONGO_URI environment variable to your MongoDB Atlas connection string');
+        console.error('Example: mongodb+srv://user:password@cluster.mongodb.net/dbname');
+        process.exit(1);
+      }
+
       mongoServer = await MongoMemoryServer.create();
       const memoryUri = mongoServer.getUri();
       const conn = await mongoose.connect(memoryUri, connectOptions);
@@ -30,6 +38,13 @@ const connectDB = async () => {
       console.log(`MongoDB Connected: ${conn.connection.host}`);
     } catch (primaryError) {
       console.warn(`MongoDB primary connection failed (${primaryError.message}). Falling back to in-memory.`);
+      // Production cannot fall back to in-memory
+      if (isProduction()) {
+        console.error('❌ PRODUCTION CONNECTION FAILED - NO FALLBACK AVAILABLE');
+        console.error('Check your MONGO_URI environment variable and ensure MongoDB Atlas cluster is accessible');
+        process.exit(1);
+      }
+
       mongoServer = await MongoMemoryServer.create();
       const memoryUri = mongoServer.getUri();
       const conn = await mongoose.connect(memoryUri, connectOptions);
@@ -39,6 +54,14 @@ const connectDB = async () => {
     console.error(`Error connecting to MongoDB: ${error.message}`);
     process.exit(1);
   }
+};
+
+/**
+ * Production mode check
+ */
+const isProduction = () => {
+  const env = process.env.NODE_ENV || 'development';
+  return env === 'production' || env === 'railway';
 };
 
 /**
