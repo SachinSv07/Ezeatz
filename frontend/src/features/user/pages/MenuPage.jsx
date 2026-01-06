@@ -93,11 +93,19 @@ const MenuPage = () => {
 
   const filteredItems =
     selectedCategory === 'ALL'
-      ? menuItems
-      : menuItems.filter((item) => item.category === selectedCategory);
+      ? (Array.isArray(menuItems) ? menuItems : [])
+      : (Array.isArray(menuItems) ? menuItems.filter((item) => item.category === selectedCategory) : []);
 
   if (loading) return <Loading message="Loading menu..." />;
-  if (error) return <ErrorMessage message={error} onRetry={fetchMenuItems} />;
+  if (error) return (
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="text-center">
+        <ErrorMessage message={error} onRetry={fetchMenuItems} />
+        <p className="text-sm text-gray-600 mt-4">Make sure the backend is running and VITE_API_BASE_URL is set correctly.</p>
+        <p className="text-xs text-gray-500 mt-2">API Base URL: {import.meta.env.VITE_API_BASE_URL || '/api'}</p>
+      </div>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-gray-50">
